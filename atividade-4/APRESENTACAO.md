@@ -1,6 +1,6 @@
 # Roteiro de apresentação do código
 
-Siga a ordem de execução de `main.py`: classificação (Slide 10), métricas de erro de predição (Slides 5–7), métricas de ranking ponderado (Slides 8–9) e curva ROC/AUC (Slide 9). Execute `python atividade-4/main.py` para acompanhar cada bloco no terminal.
+Siga a ordem de execução de `main.py`: classificação (Slide 10), métricas de erro de predição (Slides 5–7), métricas de ranking ponderado (Slides 8–9), curva ROC/AUC (Slide 9) e, opcionalmente, o experimento colaborativo com MovieLens 1M. Execute `python atividade-4/main.py` para acompanhar os exemplos didáticos ou `python atividade-4/main.py --movielens` para acrescentar o experimento real.
 
 ## 1. Entrada do programa: `main.py`
 
@@ -55,3 +55,23 @@ Entradas: sequências `reais` ($y_i$) e `previstos` ($\hat{y}_i$) de mesmo taman
 1. `calcular_curva_roc_ranking` parte da origem `(FPR = 0, TPR = 0)` com `corte = 0` e percorre a lista ordenada por `scores_ordenados` acumulando `vp_acumulado` e `fp_acumulado` a cada limiar.
 2. Em cada ponto, `tpr` usa `calcular_recall(vp, fn)` e `fpr` usa `calcular_fpr(fp, vn) = fp / (fp + vn)`.
 3. `calcular_auc_roc(pontos_roc)` soma a área dos trapézios entre pontos consecutivos: `(atual.fpr - anterior.fpr) * (anterior.tpr + atual.tpr) / 2`. No exemplo, `u2` atinge `AUC = 1,0000` (separação perfeita), `u1` atinge `0,8125` e `u3` fica em `0,3750`.
+
+## 7. Experimento com base real: MovieLens 1M
+
+Execute `python atividade-4/main.py --movielens`. Na primeira execução, `movielens.py` baixa o arquivo oficial do GroupLens e salva `ratings.dat` e o README em `atividade-4/data/ml-1m/`. A base não é incluída no Git.
+
+1. `carregar_movielens_1m()` lê os registros separados por `::`.
+2. `dividir_treinamento_teste()` embaralha as avaliações com semente `42` e separa 80% para treino e 20% para teste.
+3. `RecomendadorColaborativo` calcula Pearson para os usuários que avaliaram o filme de teste e prevê a nota usando os vizinhos mais próximos com similaridade positiva. A média do usuário é usada quando não há vizinho útil.
+4. `avaliar_recomendador()` calcula MAE e MSE das notas previstas. Para Precision e Recall, notas reais de pelo menos 4 são relevantes e previsões de pelo menos 4 são classificadas como recomendação.
+5. O programa compara `k = 10`, `20` e `40`. Para experimentar outros valores, por exemplo `5`, `15` e `30`, use `python atividade-4/main.py --movielens --vizinhos 5 15 30`.
+
+Na execução com semente `42`, a divisão contém 800.167 avaliações de treino e 200.042 de teste. Os resultados foram:
+
+| Vizinhos (k) | Precision | Recall | MAE | MSE |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 81,85% | 41,59% | 0,7569 | 0,9223 |
+| 20 | 83,19% | 42,19% | 0,7352 | 0,8711 |
+| 40 | 83,91% | 43,36% | 0,7226 | 0,8430 |
+
+Neste experimento, `k = 40` obteve maior Precision e Recall e menores erros MAE e MSE entre os três valores avaliados. A configuração com `k` muda somente a quantidade máxima de vizinhos usada na previsão.

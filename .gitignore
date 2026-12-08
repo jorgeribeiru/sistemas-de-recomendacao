@@ -4,5 +4,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 atividade-1/data/ml-100k/
+atividade-4/data/ml-1m/
 *.part
 atividade-2/data/bbc-fulltext.zip

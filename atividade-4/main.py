@@ -1,4 +1,17 @@
-"""Execução didática de todas as métricas e exercícios da Atividade 4."""
+"""Execução didática das métricas e do experimento colaborativo da Atividade 4."""
+
+import argparse
+import sys
+from urllib.error import URLError
+from zipfile import BadZipFile
+
+from avaliacao.experimento import avaliar_recomendador
+from avaliacao.movielens import (
+    PASTA_MOVIELENS_1M,
+    baixar_movielens_1m,
+    carregar_movielens_1m,
+    dividir_treinamento_teste,
+)
 
 from avaliacao.classificacao import MatrizConfusao, avaliar_classificacao
 from avaliacao.dados import carregar_predicoes_notas, carregar_rankings_usuarios
@@ -185,13 +198,80 @@ def exibir_secao_roc() -> None:
     print(SEPARADOR)
 
 
-def main() -> int:
+def exibir_experimento_movielens(quantidades_vizinhos: list[int]) -> int:
+    print("\n=== 5. EXPERIMENTO COM MOVIELENS 1M (80% TREINO / 20% TESTE)")
+    arquivo_notas = PASTA_MOVIELENS_1M / "ratings.dat"
+    try:
+        if not arquivo_notas.is_file():
+            baixar_movielens_1m()
+        avaliacoes = carregar_movielens_1m()
+        treinamento, teste = dividir_treinamento_teste(avaliacoes)
+        quantidade_total = len(avaliacoes)
+        del avaliacoes
+
+        print(
+            f"Avaliações: {quantidade_total:,} | Treino: {len(treinamento):,} "
+            f"({len(treinamento) / quantidade_total:.0%}) | "
+            f"Teste: {len(teste):,} ({len(teste) / quantidade_total:.0%}) | semente: 42"
+        )
+        print(
+            "Relevância: nota real >= 4; uma previsão >= 4 conta como recomendação. "
+            "Precision e Recall são calculados sobre os registros de teste."
+        )
+        print("Calculando previsões; a base completa pode levar alguns minutos...\n")
+        resultados = avaliar_recomendador(
+            treinamento, teste, quantidades_vizinhos=quantidades_vizinhos
+        )
+    except (OSError, URLError, BadZipFile, ValueError, KeyError) as erro:
+        print(f"Não foi possível executar o experimento MovieLens: {erro}")
+        return 2
+
+    print(
+        f"{'Vizinhos (k)':>14} {'Amostras':>12} {'Precision':>12} "
+        f"{'Recall':>12} {'MAE':>12} {'MSE':>12}"
+    )
+    print(SEPARADOR)
+    for resultado in resultados:
+        print(
+            f"{resultado.vizinhos:>14} {resultado.quantidade:>12,} "
+            f"{resultado.precisao * 100:>11.2f}% {resultado.recall * 100:>11.2f}% "
+            f"{resultado.mae:>12.4f} {resultado.mse:>12.4f}"
+        )
+    print(SEPARADOR)
+    print("\nVP = filmes relevantes recomendados | FP = recomendados não relevantes")
+    for resultado in resultados:
+        print(
+            f"k={resultado.vizinhos}: VP={resultado.verdadeiros_positivos:,}, "
+            f"FP={resultado.falsos_positivos:,}, FN={resultado.falsos_negativos:,}"
+        )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--movielens",
+        action="store_true",
+        help="executa também o experimento real com o MovieLens 1M",
+    )
+    parser.add_argument(
+        "--vizinhos",
+        type=int,
+        nargs="+",
+        default=[10, 20, 40],
+        metavar="K",
+        help="quantidades de vizinhos para comparar (padrão: 10 20 40)",
+    )
+    argumentos = parser.parse_args([] if argv is None else argv)
+
     exibir_secao_classificacao()
     exibir_secao_erros()
     exibir_secao_ranking()
     exibir_secao_roc()
+    if argumentos.movielens:
+        return exibir_experimento_movielens(argumentos.vizinhos)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

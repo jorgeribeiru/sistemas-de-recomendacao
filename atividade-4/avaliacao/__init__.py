@@ -10,11 +10,19 @@ from .classificacao import (
     calcular_recall,
     calcular_taxa_erro,
 )
+from .colaborativo import RecomendadorColaborativo
 from .dados import (
     ItemRanqueado,
     RegistroPredicao,
     carregar_predicoes_notas,
     carregar_rankings_usuarios,
+)
+from .experimento import ResultadoExperimento, avaliar_recomendador
+from .movielens import (
+    AvaliacaoFilme,
+    baixar_movielens_1m,
+    carregar_movielens_1m,
+    dividir_treinamento_teste,
 )
 from .erro import (
     ResumoErro,
@@ -42,13 +50,18 @@ from .roc import (
 
 __all__ = [
     "ItemRanqueado",
+    "AvaliacaoFilme",
     "MatrizConfusao",
     "PassoDCG",
     "PontoROC",
     "RegistroPredicao",
+    "RecomendadorColaborativo",
+    "ResultadoExperimento",
     "ResumoClassificacao",
     "ResumoErro",
     "avaliar_classificacao",
+    "avaliar_recomendador",
+    "baixar_movielens_1m",
     "calcular_acuracia",
     "calcular_auc_roc",
     "calcular_curva_roc_ranking",
@@ -68,6 +81,8 @@ __all__ = [
     "calcular_taxa_erro",
     "carregar_predicoes_notas",
     "carregar_rankings_usuarios",
+    "carregar_movielens_1m",
     "detalhar_dcg_posicoes",
+    "dividir_treinamento_teste",
     "resumir_erros",
 ]

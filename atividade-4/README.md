@@ -1,6 +1,6 @@
 # Atividade 4 — Métricas de avaliação
 
-Implementação didática e modular das métricas de avaliação de Sistemas de Recomendação apresentadas em [MetricasDeAvaliacao.pdf](MetricasDeAvaliacao.pdf), utilizando apenas a biblioteca padrão do Python 3.10+.
+Implementação didática e modular das métricas de avaliação de Sistemas de Recomendação apresentadas em [MetricasDeAvaliacao.pdf](MetricasDeAvaliacao.pdf), incluindo um experimento colaborativo com MovieLens 1M. Requer Python 3.10+ e usa apenas a biblioteca padrão.
 
 ## Executar
 
@@ -9,6 +9,20 @@ Na raiz do repositório:
 ```bash
 python atividade-4/main.py
 ```
+
+Para executar também o experimento com a base real (baixa MovieLens 1M na primeira execução):
+
+```bash
+python atividade-4/main.py --movielens
+```
+
+O comparativo padrão usa `k = 10, 20, 40`. Para escolher outros valores:
+
+```bash
+python atividade-4/main.py --movielens --vizinhos 5 15 30
+```
+
+O conjunto oficial do [GroupLens](https://grouplens.org/datasets/movielens/1m/) é dividido aleatoriamente por avaliação em 80% para treinamento e 20% para teste, com semente fixa (`42`). O recomendador colaborativo baseado em usuários calcula a similaridade de Pearson e combina as notas de até `k` vizinhos. MAE e MSE avaliam as notas previstas. Para Precision e Recall, uma nota real de pelo menos 4 define um filme relevante e uma previsão de pelo menos 4 conta como recomendação; as duas métricas são calculadas sobre os registros do conjunto de teste.
 
 Para executar a suíte de testes unitários:
 
@@ -42,6 +56,9 @@ python -m unittest discover -v
    - Evolução da Taxa de Verdadeiros Positivos ($\text{TPR} = \text{Recall}$) contra a Taxa de Falsos Positivos ($\text{FPR} = FP / (FP + VN)$) variando o corte/limiar de recomendação.
    - Cálculo da área sob a curva (**AUC-ROC**) pela regra do trapézio.
 
+5. **Experimento colaborativo (`avaliacao/movielens.py`, `avaliacao/colaborativo.py`, `avaliacao/experimento.py`):**
+   - Download e leitura da base oficial MovieLens 1M, divisão reproduzível em treino e teste, recomendador por vizinhos de usuários com Pearson e comparação de `k` usando Precision, Recall, MAE e MSE.
+
 ## Organização
 
 - `main.py`: executa e apresenta todas as seções no terminal.
@@ -51,6 +68,9 @@ python -m unittest discover -v
 - `avaliacao/roc.py`: construção da curva ROC por corte/limiar e cálculo de AUC.
 - `avaliacao/exemplos.py`: dados literais dos exemplos dos Slides 8 e 10.
 - `avaliacao/dados.py`: leitura dos arquivos CSV em `data/`.
+- `avaliacao/movielens.py`: download, leitura e divisão 80/20 do MovieLens 1M.
+- `avaliacao/colaborativo.py`: recomendador colaborativo baseado em Pearson e vizinhos.
+- `avaliacao/experimento.py`: avaliação e comparação dos valores de `k`.
 - `tests/test_avaliacao.py`: testes unitários validando gabaritos dos slides e casos de borda.
 
 ## Apresentação do código
