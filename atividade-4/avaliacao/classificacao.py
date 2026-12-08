@@ -1,4 +1,13 @@
-"""Métricas de classificação e recuperação: Matriz de Confusão, Acurácia, Erro, Precision, Recall e F-Measure."""
+"""Métricas de classificação e recuperação de itens (Slides 2–4, 10; Livro Cap. 7).
+
+Este módulo reúne a Matriz de Confusão e as cinco métricas clássicas de
+classificação binária usadas para avaliar se um recomendador acertou os itens
+relevantes para o usuário:
+  - Acurácia e Taxa de Erro (Slides 2 e 4)
+  - Precision / Precisão: "do que eu recomendei, quanto era relevante?" (Slides 3–4; Eq. 7.4)
+  - Recall / Revocação:   "de tudo que era relevante, quanto eu recuperei?" (Slides 3–4; Eq. 7.5)
+  - F-Measure (F1):       média harmônica entre Precision e Recall (Slide 3; Eq. 7.6)
+"""
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -6,12 +15,20 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class MatrizConfusao:
-    """Tabela de contingência entre itens recuperados pelo sistema e itens relevantes."""
+    """Tabela 2x2 comparando o que o sistema recomendou com o que é relevante (Slide 4).
 
-    vp: int  # Verdadeiro Positivo: recuperado e relevante
-    fp: int  # Falso Positivo: recuperado e não relevante
-    fn: int  # Falso Negativo: não recuperado, mas relevante
-    vn: int = 0  # Verdadeiro Negativo: não recuperado e não relevante
+    +----------------+--------------------------+--------------------------+
+    |                | Relevante                | Não relevante            |
+    +----------------+--------------------------+--------------------------+
+    | Recuperado     | Verdadeiro Positivo (VP) | Falso Positivo (FP)      |
+    | Não recuperado | Falso Negativo (FN)      | Verdadeiro Negativo (VN) |
+    +----------------+--------------------------+--------------------------+
+    """
+
+    vp: int  # Verdadeiro Positivo: recomendou e o usuário realmente gostou
+    fp: int  # Falso Positivo: recomendou, mas não era relevante
+    fn: int  # Falso Negativo: era relevante, mas o sistema deixou de fora
+    vn: int = 0  # Verdadeiro Negativo: não era relevante e não foi recomendado
 
     def __post_init__(self) -> None:
         if any(valor < 0 for valor in (self.vp, self.fp, self.fn, self.vn)):
@@ -19,18 +36,22 @@ class MatrizConfusao:
 
     @property
     def total_recuperados(self) -> int:
+        """Total de itens recomendados pelo sistema (VP + FP)."""
         return self.vp + self.fp
 
     @property
     def total_relevantes(self) -> int:
+        """Total de itens realmente relevantes na base (VP + FN)."""
         return self.vp + self.fn
 
     @property
     def total_nao_relevantes(self) -> int:
+        """Total de itens não relevantes na base (FP + VN)."""
         return self.fp + self.vn
 
     @property
     def total_documentos(self) -> int:
+        """Tamanho total do universo avaliado (VP + VN + FP + FN)."""
         return self.vp + self.vn + self.fp + self.fn
 
     @classmethod
@@ -40,23 +61,27 @@ class MatrizConfusao:
         total_relevantes: int,
         total_catalogo: int | None = None,
     ) -> "MatrizConfusao":
-        """Cria a matriz a partir de uma lista recomendada (1=relevante, 0=não relevante).
+        """Monta a matriz a partir de uma lista binária (1 = relevante, 0 = não relevante).
 
-        Ideal para o Exercício do Slide 10, onde cada posição recomendada é marcada como
-        relevante (verde) ou não relevante (vermelho) e se conhece o total de relevantes.
+        Usado no Exercício do Slide 10, onde cada quadrado da figura é verde (1)
+        ou vermelho (0) e conhecemos o total de relevantes na base (20).
         """
         for valor in relevancias_recuperadas:
             if valor not in (0, 1, False, True):
                 raise ValueError("Os indicadores de relevância binária devem ser 0 ou 1.")
 
+        # Conta acertos (VP) e erros de recomendação (FP) na lista retornada.
         vp = sum(1 for valor in relevancias_recuperadas if valor)
         fp = len(relevancias_recuperadas) - vp
+
         if total_relevantes < vp:
             raise ValueError(
                 "total_relevantes não pode ser menor que os relevantes recuperados (VP)."
             )
+        # O que era relevante e não apareceu na lista vira Falso Negativo (FN).
         fn = total_relevantes - vp
 
+        # VN só existe quando conhecemos o tamanho completo do catálogo.
         if total_catalogo is None:
             vn = 0
         else:
@@ -74,12 +99,13 @@ class MatrizConfusao:
         itens_relevantes: Iterable[str],
         catalogo_completo: Iterable[str] | None = None,
     ) -> "MatrizConfusao":
-        """Cria a matriz comparando os identificadores recomendados com os relevantes."""
+        """Monta a matriz comparando conjuntos de IDs recomendados e relevantes."""
         rec = set(itens_recuperados)
         rel = set(itens_relevantes)
-        vp = len(rec & rel)
-        fp = len(rec - rel)
-        fn = len(rel - rec)
+
+        vp = len(rec & rel)  # Interseção: recomendou e acertou
+        fp = len(rec - rel)  # Recomendou, mas não estava nos relevantes
+        fn = len(rel - rec)  # Era relevante, mas não foi recomendado
 
         if catalogo_completo is None:
             vn = 0
@@ -94,7 +120,7 @@ class MatrizConfusao:
 
 
 def calcular_acuracia(vp: int, vn: int, fp: int, fn: int) -> float:
-    """Porcentagem (fração entre 0 e 1) de documentos classificados corretamente (Slide 4)."""
+    """Acurácia (Slides 2 e 4): (VP + VN) / (VP + VN + FP + FN)."""
     total = vp + vn + fp + fn
     if total <= 0:
         raise ValueError("O total de documentos deve ser maior que zero.")
@@ -102,7 +128,7 @@ def calcular_acuracia(vp: int, vn: int, fp: int, fn: int) -> float:
 
 
 def calcular_taxa_erro(vp: int, vn: int, fp: int, fn: int) -> float:
-    """Fração de documentos classificados erroneamente pelo sistema (Slides 2 e 4)."""
+    """Taxa de Erro (Slides 2 e 4): (FP + FN) / (VP + VN + FP + FN) = 1 - Acurácia."""
     total = vp + vn + fp + fn
     if total <= 0:
         raise ValueError("O total de documentos deve ser maior que zero.")
@@ -110,27 +136,36 @@ def calcular_taxa_erro(vp: int, vn: int, fp: int, fn: int) -> float:
 
 
 def calcular_precisao(vp: int, fp: int) -> float:
-    """Precision: fração de itens relevantes dentre os itens recuperados (Slides 3 e 4)."""
+    """Precision (Slides 3 e 4; Livro Eq. 7.4): VP / (VP + FP)."""
     recuperados = vp + fp
     if recuperados <= 0:
-        raise ValueError("Não é possível calcular Precision sem itens recuperados (VP + FP = 0).")
+        raise ValueError(
+            "Não é possível calcular Precision sem itens recuperados (VP + FP = 0)."
+        )
     return vp / recuperados
 
 
 def calcular_recall(vp: int, fn: int) -> float:
-    """Recall: fração de itens relevantes recuperados dentre todos os relevantes (Slides 3 e 4)."""
+    """Recall (Slides 3 e 4; Livro Eq. 7.5): VP / (VP + FN)."""
     relevantes = vp + fn
     if relevantes <= 0:
-        raise ValueError("Não é possível calcular Recall sem itens relevantes (VP + FN = 0).")
+        raise ValueError(
+            "Não é possível calcular Recall sem itens relevantes (VP + FN = 0)."
+        )
     return vp / relevantes
 
 
 def calcular_f_measure(precisao: float, recall: float, beta: float = 1.0) -> float:
-    """F-Measure (padrão F1 com beta=1.0): combina Precision e Recall (Slide 3)."""
+    """F-Measure (Slide 3; Livro Eq. 7.6): média harmônica entre Precision e Recall.
+
+    Para beta = 1.0 (F1), a fórmula se simplifica para:
+        F1 = 2 * (Precision * Recall) / (Precision + Recall)
+    """
     if beta <= 0:
         raise ValueError("O parâmetro beta deve ser positivo.")
     if not (0.0 <= precisao <= 1.0 and 0.0 <= recall <= 1.0):
         raise ValueError("Precision e Recall devem estar no intervalo [0, 1].")
+
     denominador = (beta**2 * precisao) + recall
     if denominador == 0.0:
         return 0.0
@@ -139,7 +174,7 @@ def calcular_f_measure(precisao: float, recall: float, beta: float = 1.0) -> flo
 
 @dataclass(frozen=True)
 class ResumoClassificacao:
-    """Reúne a matriz de confusão e as métricas derivadas."""
+    """Pacote consolidado com a matriz de confusão e suas métricas derivadas."""
 
     matriz: MatrizConfusao
     precisao: float
@@ -152,7 +187,7 @@ class ResumoClassificacao:
 def avaliar_classificacao(
     matriz: MatrizConfusao, incluir_acuracia: bool = True
 ) -> ResumoClassificacao:
-    """Calcula Precision, Recall, F1 e (opcionalmente) Acurácia e Taxa de Erro."""
+    """Calcula de uma vez Precision, Recall, F1 e (opcionalmente) Acurácia e Taxa de Erro."""
     precisao = calcular_precisao(matriz.vp, matriz.fp)
     recall = calcular_recall(matriz.vp, matriz.fn)
     f1 = calcular_f_measure(precisao, recall)

@@ -1,4 +1,15 @@
-"""Curva ROC (Receiver Operating Characteristics) e Área sob a Curva - AUC (Slide 9)."""
+"""Curva ROC (Receiver Operating Characteristics) e Área sob a Curva — AUC (Slide 9).
+
+A curva ROC mostra o trade-off entre:
+  - Eixo Y (TPR = Recall): proporção de relevantes corretamente recomendados;
+  - Eixo X (FPR):          proporção de não relevantes recomendados por engano.
+
+Quanto maior a área sob a curva (AUC, entre 0 e 1), melhor o recomendador separa
+itens relevantes (no topo da lista) de itens não relevantes (no fim da lista):
+  - AUC = 1,0 -> separação perfeita
+  - AUC = 0,5 -> desempenho equivalente ao acaso
+  - AUC < 0,5 -> pior que o acaso (relevantes ficaram no final)
+"""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -9,7 +20,7 @@ from .classificacao import calcular_recall
 
 @dataclass(frozen=True)
 class PontoROC:
-    """Estado da avaliação em um corte k (ou limiar de score) da lista ordenada."""
+    """Representa um ponto (FPR, TPR) da curva ao variar o corte/limiar da lista."""
 
     corte: int
     limiar_score: float | None
@@ -17,12 +28,12 @@ class PontoROC:
     fp: int
     fn: int
     vn: int
-    fpr: float  # False Positive Rate = FP / (FP + VN)
-    tpr: float  # True Positive Rate (Recall) = VP / (VP + FN)
+    fpr: float  # Taxa de Falsos Positivos = FP / (FP + VN)
+    tpr: float  # Taxa de Verdadeiros Positivos (Recall) = VP / (VP + FN)
 
 
 def calcular_fpr(fp: int, vn: int) -> float:
-    """Taxa de Falsos Positivos: fração de não relevantes incorretamente recuperados."""
+    """False Positive Rate: fração de não relevantes que entraram na recomendação."""
     nao_relevantes = fp + vn
     if nao_relevantes <= 0:
         raise ValueError(
@@ -37,10 +48,10 @@ def calcular_curva_roc_ranking(
     total_relevantes: int | None = None,
     total_nao_relevantes: int | None = None,
 ) -> list[PontoROC]:
-    """Gera os pontos (FPR, TPR) variando o tamanho k da lista recomendada (k = 0..N).
+    """Constrói os pontos (FPR, TPR) da curva ROC do corte k = 0 até o fim da lista.
 
-    Quando scores_ordenados é informado com empates, agrupa itens de mesmo score no
-    mesmo limiar para refletir fielmente a curva ROC por threshold.
+    Se ``scores_ordenados`` for informado e houver scores empatados, os itens de
+    mesmo score são acumulados no mesmo limiar antes de registrar o ponto.
     """
     if not relevantes_ordenados:
         raise ValueError("A sequência de itens avaliados não pode ser vazia.")
@@ -50,7 +61,9 @@ def calcular_curva_roc_ranking(
 
     if scores_ordenados is not None:
         if len(scores_ordenados) != len(relevantes_ordenados):
-            raise ValueError("scores_ordenados deve ter o mesmo tamanho de relevantes_ordenados.")
+            raise ValueError(
+                "scores_ordenados deve ter o mesmo tamanho de relevantes_ordenados."
+            )
         if any(not isfinite(s) for s in scores_ordenados):
             raise ValueError("Todos os scores devem ser números finitos.")
         if any(
@@ -59,6 +72,7 @@ def calcular_curva_roc_ranking(
         ):
             raise ValueError("scores_ordenados deve estar em ordem não crescente.")
 
+    # Conta totais de positivos (relevantes) e negativos (não relevantes).
     pos_observados = sum(1 for v in relevantes_ordenados if v)
     neg_observados = len(relevantes_ordenados) - pos_observados
 
@@ -70,6 +84,7 @@ def calcular_curva_roc_ranking(
     if tot_neg < neg_observados or tot_neg <= 0:
         raise ValueError("total_nao_relevantes deve ser positivo e >= negativos na lista.")
 
+    # Toda curva ROC começa na origem (0, 0): nenhum item recomendado ainda.
     pontos = [
         PontoROC(
             corte=0,
@@ -88,6 +103,7 @@ def calcular_curva_roc_ranking(
     n = len(relevantes_ordenados)
     indice = 0
 
+    # Percorre a lista do maior para o menor score atualizando VP, FP, FPR e TPR.
     while indice < n:
         if scores_ordenados is not None:
             limiar = scores_ordenados[indice]
@@ -120,6 +136,7 @@ def calcular_curva_roc_ranking(
             )
         )
 
+    # Fecha a curva no canto superior direito (1, 1) caso a lista seja parcial.
     if pontos[-1].fpr < 1.0 or pontos[-1].tpr < 1.0:
         pontos.append(
             PontoROC(
@@ -138,9 +155,10 @@ def calcular_curva_roc_ranking(
 
 
 def calcular_auc_roc(pontos_roc: Sequence[PontoROC]) -> float:
-    """Calcula a Área sob a Curva ROC (AUC) via integração pela regra do trapézio."""
+    """Calcula a Área sob a Curva ROC (AUC) somando trapézios entre pontos vizinhos."""
     if len(pontos_roc) < 2:
         raise ValueError("São necessários ao menos dois pontos para calcular a AUC.")
+
     area = 0.0
     for anterior, atual in zip(pontos_roc, pontos_roc[1:]):
         largura = atual.fpr - anterior.fpr
