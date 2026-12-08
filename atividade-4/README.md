@@ -95,3 +95,5 @@ A arquitetura foi separada em módulos pequenos e bem comentados para facilitar 
 ## Apresentação do código
 
 Consulte o [roteiro de apresentação](APRESENTACAO.md) para explicar a ordem de execução, cada módulo, suas funções, variáveis e resultados exibidos no terminal.
+
+Consulte também o [relatório detalhado dos resultados](RELATORIO_RESULTADOS.md), com a interpretação das métricas dos exemplos e do experimento MovieLens 1M.

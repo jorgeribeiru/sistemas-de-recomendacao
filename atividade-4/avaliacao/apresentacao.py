@@ -443,6 +443,26 @@ def exibir_experimento_movielens(
         f"  • Maior F1:        k = {melhores['maior_f1'].vizinhos} "
         f"({melhores['maior_f1'].f1 * 100:.2f}%)"
     )
+    print(f"\n{SEPARADOR}")
+    print("LEITURA DOS RESULTADOS — QUANTIDADE DE VIZINHOS")
+    print(SEPARADOR)
+    print("k = máximo de usuários semelhantes usados em cada previsão.")
+    print("As notas dos vizinhos são ponderadas pela similaridade de Pearson.")
+    primeiro_k, ultimo_k = resultados[0], resultados[-1]
+    if primeiro_k.vizinhos != ultimo_k.vizinhos:
+        print(f"\nComparação: k={primeiro_k.vizinhos} → k={ultimo_k.vizinhos}")
+        print(f"  {'Métrica':<12} {f'k={primeiro_k.vizinhos}':>10} {f'k={ultimo_k.vizinhos}':>10}")
+        print(f"  {'Precision':<12} {primeiro_k.precisao:>9.2%} {ultimo_k.precisao:>9.2%}")
+        print(f"  {'Recall':<12} {primeiro_k.recall:>9.2%} {ultimo_k.recall:>9.2%}")
+        print(f"  {'F1':<12} {primeiro_k.f1:>9.2%} {ultimo_k.f1:>9.2%}")
+        print(f"  {'MAE':<12} {primeiro_k.mae:>10.4f} {ultimo_k.mae:>10.4f}")
+        print(f"  {'MSE':<12} {primeiro_k.mse:>10.4f} {ultimo_k.mse:>10.4f}")
+        print(f"  {'Ucov':<12} {primeiro_k.cobertura_usuarios:>9.2%} {ultimo_k.cobertura_usuarios:>9.2%}")
+        print(f"  {'Ccov':<12} {primeiro_k.cobertura_catalogo:>9.2%} {ultimo_k.cobertura_catalogo:>9.2%}")
+        print(
+            "\nInterpretação: compare a qualidade das previsões com a cobertura; "
+            "o k preferível depende do objetivo do recomendador."
+        )
     print(SEPARADOR)
     return 0
 
