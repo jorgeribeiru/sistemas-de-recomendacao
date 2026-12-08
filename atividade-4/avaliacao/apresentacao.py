@@ -225,6 +225,33 @@ def exibir_secao_ranking() -> None:
         f"{rank_score.rank_score_max:.2f} = {rank_score.normalizado:.2f} | "
         f"Lift Index = {lift:.2f}"
     )
+
+    print("\nD) Caso individual favorável — usuário 1 do MovieLens 1M (seed=42, k=40):")
+    teste_usuario_1 = {"1287": 5.0, "150": 5.0, "2791": 4.0, "919": 4.0, "1022": 5.0}
+    ranking_usuario_1 = [
+        ("1287", 4.736),
+        ("150", 4.590),
+        ("2791", 4.590),
+        ("919", 4.433),
+        ("1022", 4.326),
+    ]
+    print("   48 avaliações no treino; 5 itens relevantes no teste.")
+    print("   Filme: nota prevista / nota real")
+    for filme, previsto in ranking_usuario_1:
+        print(f"   • {filme}: {previsto:.3f} / {teste_usuario_1[filme]:.1f}")
+    for corte in (3, 5):
+        recomendados = [filme for filme, _ in ranking_usuario_1[:corte]]
+        matriz_u1 = MatrizConfusao.de_conjuntos(
+            recomendados, set(teste_usuario_1)
+        )
+        p_u1 = calcular_precisao(matriz_u1.vp, matriz_u1.fp)
+        r_u1 = calcular_recall(matriz_u1.vp, matriz_u1.fn)
+        f1_u1 = calcular_f_measure(p_u1, r_u1)
+        print(
+            f"   • Top-{corte}: Precision={p_u1:.0%} | "
+            f"Recall={r_u1:.0%} | F1={f1_u1:.0%}"
+        )
+    print("   MAE=0.4742 | MSE=0.2455. Caso individual favorável; não representa a média geral.")
     print(SEPARADOR)
 
 

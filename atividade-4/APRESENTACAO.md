@@ -122,6 +122,8 @@ Explique por que separamos `apresentacao.py` dos demais módulos: os arquivos de
 **Ponto-chave na Seção 3C (Usuário 234 — 8 treino / 2 teste):**
 - Mostra que um mesmo recomendador com bom erro de predição (`MAE = 0,65`) pode ter `Precision = 0%` e `Recall = 0%` no Top-3, passar para `20% / 50%` no Top-5 e chegar a `10% / 100%` no Top-20.
 
+**Caso favorável adicional na Seção 3D (usuário 1 do MovieLens 1M):** com a divisão seed `42` e `k=40`, os cinco itens de teste relevantes aparecem no Top-5, resultando em Precision, Recall e F1 de `100%` nesse corte. No Top-3, Precision = `100%`, Recall = `60%` e F1 = `75%`; MAE = `0,4742` e MSE = `0,2455`. É um caso individual selecionado para ilustração; os resultados agregados da base completa continuam na Seção 6.
+
 ---
 
 ### 5. Curva ROC e AUC: `avaliacao/roc.py`
