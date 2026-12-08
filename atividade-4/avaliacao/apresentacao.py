@@ -443,6 +443,17 @@ def exibir_experimento_movielens(
         f"  • Maior F1:        k = {melhores['maior_f1'].vizinhos} "
         f"({melhores['maior_f1'].f1 * 100:.2f}%)"
     )
+    ranking_taxa_erro = sorted(
+        resultados, key=lambda resultado: (resultado.taxa_erro, resultado.vizinhos)
+    )
+    print("\nRanking por Taxa de Erro (menor é melhor):")
+    print(f"  {'Pos.':>4} {'k':>5} {'Taxa Erro':>12} {'MAE':>10} {'MSE':>10}")
+    for posicao, resultado in enumerate(ranking_taxa_erro, start=1):
+        print(
+            f"  {posicao:>4} {resultado.vizinhos:>5} "
+            f"{resultado.taxa_erro:>11.2%} {resultado.mae:>10.4f} {resultado.mse:>10.4f}"
+        )
+    print("  Taxa de Erro = (FP + FN) / total de avaliações de teste.")
     print(f"\n{SEPARADOR}")
     print("LEITURA DOS RESULTADOS — QUANTIDADE DE VIZINHOS")
     print(SEPARADOR)

@@ -132,3 +132,25 @@ Para cada usuário, as recomendações foram ordenadas pela nota prevista entre 
 O Hit Rate@5 da amostra foi 100%: todos os cinco usuários tiveram ao menos um acerto no Top-5. A Precision@5 média de 88% significa que, das 25 posições recomendadas (cinco para cada usuário), 22 continham itens relevantes. O Recall médio, 29,40%, é menor porque cada usuário pode ter muitos itens relevantes no teste, enquanto o corte mostra apenas cinco recomendações. Isso aparece com clareza no usuário 475: o Top-5 acertou todos os itens, mas havia 39 relevantes no teste, então Recall@5 ficou em 12,82%.
 
 O usuário 4818 teve o melhor F1@5 (71,43%) e o menor MAE/MSE desta amostra; o usuário 3377 teve MAE relativamente baixo (0,5814), mas F1@5 de apenas 22,86%, pois encontrou 4 de 30 itens relevantes. Esse contraste mostra por que erro de nota e qualidade de ranking medem aspectos diferentes. A amostra é pequena e aleatória: seus valores descrevem esses cinco usuários e não substituem as métricas agregadas sobre os 200.042 registros de teste.
+
+## 9. Ranking da Taxa de Erro e gráficos de MAE/MSE por k
+
+A Taxa de Erro de classificação é calculada por `(FP + FN) / total de avaliações de teste`; neste experimento, o critério binário continua sendo nota real e prevista ≥ 4. Ordenando do menor erro para o maior:
+
+| Posição | k | FP + FN | Taxa de Erro | MAE | MSE |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1º | 40 | 74.863 | 37,42% | 0,7226 | 0,8430 |
+| 2º | 20 | 76.438 | 38,21% | 0,7352 | 0,8711 |
+| 3º | 10 | 77.932 | 38,96% | 0,7569 | 0,9223 |
+
+Nesse split, `k=40` tem a menor Taxa de Erro, o menor MAE e o menor MSE. A Taxa de Erro conta classificações binárias incorretas; MAE e MSE medem o desvio das notas previstas. São medidas relacionadas, mas não intercambiáveis.
+
+**MAE por quantidade de vizinhos** — cada diferença absoluta entre a nota real e a prevista recebe o mesmo peso; quanto menor, melhor.
+
+![Gráfico de MAE para k igual a 10, 20 e 40](results/mae_por_k.png)
+
+**MSE por quantidade de vizinhos** — erros maiores são penalizados ao quadrado; quanto menor, melhor.
+
+![Gráfico de MSE para k igual a 10, 20 e 40](results/mse_por_k.png)
+
+Os dois gráficos mostram uma redução progressiva do erro nos três valores de `k` avaliados. Essa tendência vale para a divisão aleatória de semente 42 e não garante que qualquer aumento de `k` melhore o resultado em outras divisões.
